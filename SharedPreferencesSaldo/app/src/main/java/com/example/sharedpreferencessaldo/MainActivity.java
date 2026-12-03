@@ -1,13 +1,19 @@
 package com.example.sharedpreferencessaldo;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -19,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnConfirmar;
 
     private SharedPreferences sharedPreferences;
+    private float ultimoMovimiento, saldo;
 
 
     @Override
@@ -38,17 +45,64 @@ public class MainActivity extends AppCompatActivity {
 
         sharedPreferences = this.getSharedPreferences("datos", Context.MODE_PRIVATE);
 
-        float movimiento = sharedPreferences.getFloat("saldo", 0);
-        float saldo = sharedPreferences.getFloat("saldo", 100);
+        ultimoMovimiento = sharedPreferences.getFloat("saldo", 0);
+        saldo = sharedPreferences.getFloat("saldo", 100);
+
+        etSaldo.setText(String.valueOf(saldo));
 
 
         btnConfirmar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                
+                if (!etMovimiento.getText().toString().isEmpty()) {
+                    float movimiento = Float.parseFloat(etMovimiento.getText().toString());
+                    saldo += movimiento;
+                    ultimoMovimiento = movimiento;
+
+                    etSaldo.setText(String.valueOf(saldo));
+                    etMovimiento.setText("");
+
+                    //guardado
+                    SharedPreferences.Editor editor = sharedPreferences.edit();
+                    editor.putFloat("saldo", saldo);
+                    editor.putFloat("ultimomovimiento", ultimoMovimiento);
+                    editor.apply();
+                    Toast.makeText(getApplicationContext(), "Saldo actualizado", Toast.LENGTH_LONG).show();
+                }else {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setIcon(R.drawable.ic_launcher_foreground)
+                            .setTitle("Error de transacción")
+                            .setMessage("Debe introducir un movimineto")
+                            .setPositiveButton("Ok", null)
+                            .show();
+                }
+
             }
         });
 
 
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        //return super.onCreateOptionsMenu(menu);
+        MenuInflater menuInflater = getMenuInflater();
+        menuInflater.inflate(R.menu.menu_aplicacion, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        //return super.onOptionsItemSelected(item);
+        if (item.getItemId()== R.id.itemUltimoMovimiento) {
+            AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
+                    .setIcon(R.drawable.ic_launcher_foreground)
+                    .setTitle("Ultimo movimiento")
+                    .setMessage("Su ultimo movimiento ha sido: " + ultimoMovimiento + " €")
+                    .setPositiveButton("Ok", null)
+
+                    .show();
+        }
+        return true;
     }
 }
